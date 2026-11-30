@@ -94,7 +94,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           {phone && !openCall && !closed && (
             <form action={createCallAction.bind(null, lead.id)}>
               <SubmitButton className="btn" pendingText="Writing script…">
-                <Phone size={15} aria-hidden /> Plan a call
+                <Phone size={15} aria-hidden /> Prepare call script
               </SubmitButton>
             </form>
           )}

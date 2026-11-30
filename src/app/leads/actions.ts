@@ -11,6 +11,8 @@ import { enqueue } from "@/lib/queue";
 
 const back = (leadId: string, notice: string) =>
   redirect(`/leads/${leadId}?notice=${encodeURIComponent(notice)}`);
+const fail = (leadId: string, error: string) =>
+  redirect(`/leads/${leadId}?error=${encodeURIComponent(error.slice(0, 400))}`);
 
 /** Approve a draft (with any edits). `returnTo` lets the Approvals page reuse this. */
 export async function approveDraftAction(messageId: string, returnTo: string, form: FormData) {
@@ -41,8 +43,14 @@ export async function researchAgainAction(leadId: string) {
 }
 
 export async function createCallAction(leadId: string) {
-  const task = await createCallTask(leadId, "MANUAL");
-  back(leadId, task ? "Call task created with a script. Find it under Calls." : "This lead has no phone number we can use.");
+  let task;
+  try {
+    task = await createCallTask(leadId, "MANUAL");
+  } catch (err) {
+    console.error("Prepare call script failed:", err);
+    fail(leadId, `Couldn't write the call script. ${(err as Error).message}`);
+  }
+  back(leadId, task ? "Call script ready. Find it under Calls." : "This lead has no phone number we can use.");
 }
 
 /** Statuses you can set by hand, with what each means. */

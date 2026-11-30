@@ -83,7 +83,6 @@ ${thread ? `## Emails already sent in this thread (don't repeat their points)\n$
       system: SYSTEM,
       shapeHint: `{ "subject": "short, lowercase-ish, specific, no clickbait (ignored for follow-ups)", "body": "email body" }`,
       maxTokens: 1200,
-      temperature: 0.7,
     });
     const issues = lintEmail(draft.body, maxWords);
     if (!issues.length) {

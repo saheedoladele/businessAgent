@@ -52,7 +52,6 @@ export interface AskOptions {
   model?: string;
   system?: string;
   maxTokens?: number;
-  temperature?: number;
   /** Allow Claude to search the web. Number = max searches for this call. */
   webSearch?: boolean | number;
   /** Restrict web search to (or away from) certain domains. */
@@ -78,14 +77,19 @@ async function run(prompt: string, opts: AskOptions = {}): Promise<string> {
   const messages: Anthropic.Messages.MessageParam[] = [{ role: "user", content: prompt }];
 
   for (let i = 0; i <= MAX_CONTINUATIONS; i++) {
-    const res = await client().messages.create({
-      model: opts.model ?? MODEL,
-      max_tokens: opts.maxTokens ?? 4096,
-      ...(opts.temperature !== undefined ? { temperature: opts.temperature } : {}),
-      ...(opts.system ? { system: opts.system } : {}),
-      ...(tools.length ? { tools } : {}),
-      messages,
-    });
+    const model = opts.model ?? MODEL;
+    let res: Anthropic.Messages.Message;
+    try {
+      res = await client().messages.create({
+        model,
+        max_tokens: opts.maxTokens ?? 4096,
+        ...(opts.system ? { system: opts.system } : {}),
+        ...(tools.length ? { tools } : {}),
+        messages,
+      });
+    } catch (err) {
+      throw explainApiError(err, model);
+    }
 
     // Long web-search turns may pause; send the partial turn back to continue it.
     if (res.stop_reason === "pause_turn") {
@@ -116,6 +120,26 @@ export class AIError extends Error {
     super(message);
     this.name = "AIError";
   }
+}
+
+/**
+ * Turn an API failure into a message that says what went wrong and how to
+ * fix it, instead of a bare "400" from deep inside the SDK.
+ */
+export function explainApiError(err: unknown, model: string): AIError {
+  if (!(err instanceof Anthropic.APIError)) {
+    return new AIError(`Couldn't reach the Claude API: ${(err as Error)?.message ?? err}`);
+  }
+  const detail = err.apiMessage ?? err.message;
+  const status = err.status;
+  let hint = "";
+  if (/credit balance/i.test(detail)) hint = "Add credit in the Claude Console under Billing.";
+  else if (status === 401) hint = "Check ANTHROPIC_API_KEY in .env (run npm run ai:check).";
+  else if (status === 403) hint = "This key isn't allowed to use this feature or model.";
+  else if (status === 404 || /model/i.test(detail)) hint = `Check the model name "${model}" in ANTHROPIC_MODEL / ANTHROPIC_MODEL_FAST.`;
+  else if (status === 429) hint = "Rate limit reached. Wait a minute and try again.";
+  else if (status === 529 || (status ?? 0) >= 500) hint = "Claude is temporarily overloaded. Try again shortly.";
+  return new AIError(`Claude API error${status ? ` ${status}` : ""}: ${detail}${hint ? ` ${hint}` : ""}`);
 }
 
 /** Ask for a plain-text answer. */

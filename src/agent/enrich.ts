@@ -94,7 +94,7 @@ ${siteText || "(website could not be loaded; judge from the notes only and score
 Scoring guide: 80+ clear need and matches the ideal customer; 60-79 plausible fit;
 below 60 weak fit, wrong industry/size/location, or out of business.
 Only name a contact person who appears on the website text above.`,
-    { shapeHint: SHAPE, maxTokens: 1500, temperature: 0, model: MODEL_FAST },
+    { shapeHint: SHAPE, maxTokens: 1500, model: MODEL_FAST },
   );
 
   let contactName = lead.contactName ?? score.contactName ?? null;

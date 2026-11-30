@@ -27,3 +27,14 @@ test("resolveApiKey explains missing or wrong keys", () => {
   assert.equal(resolveApiKey({ ANTHROPIC_API_KEY: "sk-ant-usr-abc" }), "sk-ant-usr-abc");
   assert.equal(resolveApiKey({ ANTHROPIC_API_KEY: ' "sk-ant-api03-abc" ' }), "sk-ant-api03-abc");
 });
+
+import Anthropic from "@anthropic-ai/sdk";
+import { explainApiError } from "../src/lib/ai";
+
+test("explains API errors with a fix", () => {
+  const credit = new Anthropic.BadRequestError(400, { type: "error", error: { type: "invalid_request_error", message: "Your credit balance is too low to access the Anthropic API." } }, undefined, new Headers());
+  assert.match(explainApiError(credit, "m").message, /credit balance.*Billing/);
+  const model = new Anthropic.NotFoundError(404, { type: "error", error: { type: "not_found_error", message: "model: claude-x" } }, undefined, new Headers());
+  assert.match(explainApiError(model, "claude-x").message, /Check the model name "claude-x"/);
+  assert.match(explainApiError(new Error("ECONNRESET"), "m").message, /Couldn't reach/);
+});

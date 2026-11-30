@@ -49,7 +49,6 @@ ${text.slice(0, 3000)}
 """`,
     {
       model: MODEL_FAST,
-      temperature: 0,
       maxTokens: 400,
       shapeHint: `{ "category": "...", "summary": "one line", "returnDate": "YYYY-MM-DD or null (out of office only)", "referral": "email or name of the right person, or null" }`,
     },

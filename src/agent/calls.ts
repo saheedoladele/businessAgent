@@ -62,7 +62,7 @@ ${history ? `\n## Email history\n${history}` : ""}
 2 QUESTIONS, IF THEY'RE BUSY, COMMON OBJECTIONS (2, with short answers), CLOSE (ask for a 20-minute meeting), VOICEMAIL (under 20 seconds).
 "whatsapp": a short, friendly WhatsApp message (under 60 words) the seller can send if the call isn't answered, including the booking link if there is one.
 Never invent clients, results or prices.`,
-    { maxTokens: 1500, temperature: 0.6, shapeHint: `{ "script": "...", "whatsapp": "..." }` },
+    { maxTokens: 1500, shapeHint: `{ "script": "...", "whatsapp": "..." }` },
   );
 }
 

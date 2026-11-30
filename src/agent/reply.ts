@@ -57,7 +57,7 @@ ${thread}`;
 
   let body = "";
   for (let attempt = 0; attempt < 2; attempt++) {
-    body = (await askText(prompt, { system: SYSTEM, maxTokens: 800, temperature: 0.5 })).trim();
+    body = (await askText(prompt, { system: SYSTEM, maxTokens: 800 })).trim();
     if (!lintEmail(body, 90).length) break;
     if (attempt === 1) throw new Error(`Reply failed quality checks: ${lintEmail(body, 90).join("; ")}`);
   }
