@@ -334,6 +334,24 @@ textarea { min-height: 92px; resize: vertical; }
 kbd { font: 600 11.5px/1 var(--font); padding: 2px 6px; border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 5px; background: #fff; color: var(--ink-2); }
 @media (max-width: 1000px) { .triage { grid-template-columns: minmax(0, 1fr); } .queue { position: static; max-height: 260px; } }
 
+
+/* ---------- Calls ---------- */
+.call-card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 20px; display: grid; gap: 16px; }
+.dial { display: flex; gap: 10px; flex-wrap: wrap; }
+.dial-number { font-size: 18px; padding: 12px 20px; letter-spacing: 0.01em; font-variant-numeric: tabular-nums; }
+.script { background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 6px 20px; }
+.script-part { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 16px; padding: 14px 0; border-top: 1px solid var(--line); }
+.script-part:first-child { border-top: 0; }
+.script-part h3 { color: var(--green-800); }
+.script-part p { white-space: pre-wrap; line-height: 1.6; }
+.wa-box { padding: 16px 18px; border-radius: var(--r-lg); background: #eef6f0; border: 1px solid #cfe3d6; display: grid; gap: 10px; }
+.wa-box p { white-space: pre-wrap; line-height: 1.6; }
+.outcome-form { display: grid; gap: 14px; }
+.outcomes { display: flex; flex-wrap: wrap; gap: 8px; }
+.skip { display: flex; justify-content: flex-end; }
+.notes-cell { max-width: 360px; white-space: pre-wrap; }
+@media (max-width: 760px) { .script-part { grid-template-columns: 1fr; gap: 4px; } .dial .btn { flex: 1 1 100%; } }
+
 /* ---------- Responsive & motion ---------- */
 @media (max-width: 1000px) {
   .cols, .cols-even { grid-template-columns: 1fr; }
