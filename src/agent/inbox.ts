@@ -145,7 +145,7 @@ async function handleReply(leadId: string, email: InboundEmail) {
       if (lead.status === "CONTACTED") {
         await db.lead.update({ where: { id: leadId }, data: { nextActionAt: resume } });
       }
-      await log(`${lead.companyName} is out of office; follow-ups resume ${resume.toDateString()}`);
+      await log(`${lead.companyName} is out of office; follow-ups resume ${resume.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}`);
       break;
     }
     case "NOT_INTERESTED": {

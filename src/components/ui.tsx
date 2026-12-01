@@ -67,7 +67,7 @@ export function Badge({ value }: { value: string }) {
 export function Time({ date }: { date: Date | null | undefined }) {
   if (!date) return <span className="hint">Never</span>;
   return (
-    <time dateTime={date.toISOString()} title={date.toLocaleString("en-GB")}>
+    <time dateTime={date.toISOString()} title={date.toLocaleString("en-GB")} suppressHydrationWarning>
       {timeAgo(date)}
     </time>
   );

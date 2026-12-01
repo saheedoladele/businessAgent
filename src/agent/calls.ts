@@ -155,5 +155,13 @@ export async function completeCallTask(taskId: string, outcome: CallOutcome, not
       });
     }
   }
-  await logActivity(lead.businessId, "call.done", `☎ ${lead.companyName}: ${outcome}${notes ? ` (${notes})` : ""}`, lead.id);
+  const said: Record<CallOutcome, string> = {
+    BOOKED: "booked a meeting on the call",
+    INTERESTED: "interested on the call",
+    CALLBACK: "asked for a call back",
+    NO_ANSWER: "didn't answer",
+    NOT_INTERESTED: "not interested on the call",
+    WRONG_NUMBER: "wrong number",
+  };
+  await logActivity(lead.businessId, "call.done", `${lead.companyName} ${said[outcome]}${notes ? `: ${notes}` : ""}`, lead.id);
 }

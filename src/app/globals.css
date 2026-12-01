@@ -382,6 +382,9 @@ kbd { font: 600 11.5px/1 var(--font); padding: 2px 6px; border: 1px solid var(--
   .meeting-form input[type="text"], .meeting-form input[type="datetime-local"] { width: 100%; }
 }
 
+/* ---------- Activity ---------- */
+.feed { display: grid; gap: 16px; }
+
 /* ---------- Responsive & motion ---------- */
 @media (max-width: 1000px) {
   .cols, .cols-even { grid-template-columns: 1fr; }
