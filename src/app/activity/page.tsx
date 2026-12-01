@@ -3,6 +3,8 @@ import { Activity } from "lucide-react";
 import { ActivityFeed } from "@/components/activity-feed";
 import { LiveRefresh } from "@/components/live-refresh";
 import { db } from "@/lib/db";
+import { scope } from "@/lib/access";
+import { requireWorkspace } from "@/lib/session";
 import { ACTIVITY_TABS, activityWhere, weekSummary } from "@/lib/activity-filters";
 
 export const metadata = { title: "Activity" };
@@ -14,7 +16,9 @@ type Search = { type?: string; business?: string; before?: string };
 export default async function ActivityPage({ searchParams }: { searchParams: Promise<Search> }) {
   const { type = "", business, before } = await searchParams;
   const beforeDate = before && !isNaN(Date.parse(before)) ? new Date(before) : undefined;
-  const where = activityWhere(type, business);
+  const { workspace } = await requireWorkspace();
+  const inWorkspace = scope(workspace.id).business;
+  const where = { AND: [activityWhere(type, business), inWorkspace] };
 
   const [entries, week, businesses] = await Promise.all([
     db.activity.findMany({
@@ -25,10 +29,10 @@ export default async function ActivityPage({ searchParams }: { searchParams: Pro
     }),
     db.activity.groupBy({
       by: ["type"],
-      where: { createdAt: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) }, ...(business ? { businessId: business } : {}) },
+      where: { createdAt: { gte: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000) }, ...(business ? { businessId: business } : {}), ...inWorkspace },
       _count: true,
     }),
-    db.business.findMany({ select: { id: true, name: true }, orderBy: { createdAt: "asc" } }),
+    db.business.findMany({ where: { workspaceId: workspace.id }, select: { id: true, name: true }, orderBy: { createdAt: "asc" } }),
   ]);
 
   const hasMore = entries.length > PAGE_SIZE;

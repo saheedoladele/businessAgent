@@ -8,6 +8,8 @@ import { Badge, Time } from "@/components/ui";
 import { MAX_CALL_ATTEMPTS } from "@/lib/call-rules";
 import { parseScript } from "@/lib/call-script";
 import { db } from "@/lib/db";
+import { scope } from "@/lib/access";
+import { requireWorkspace } from "@/lib/session";
 import { whatsappLink } from "@/lib/phone";
 import { recordOutcomeAction, skipCallAction } from "./actions";
 
@@ -33,15 +35,17 @@ type Search = { id?: string; view?: string };
 export default async function CallsPage({ searchParams }: { searchParams: Promise<Search> }) {
   const { id, view = "due" } = await searchParams;
   const now = new Date();
+  const { workspace } = await requireWorkspace();
+  const ws = scope(workspace.id).viaLead;
   const leadSelect = {
     select: { id: true, companyName: true, contactName: true, contactRole: true, location: true, fitReason: true, business: { select: { bookingUrl: true } } },
   } as const;
 
   const [due, upcoming, done] = await Promise.all([
-    db.callTask.findMany({ where: { status: "OPEN", dueAt: { lte: now } }, include: { lead: leadSelect }, orderBy: { dueAt: "asc" } }),
-    db.callTask.findMany({ where: { OR: [{ status: "OPEN", dueAt: { gt: now } }, { status: "CALLING" }] }, include: { lead: leadSelect }, orderBy: { dueAt: "asc" } }),
+    db.callTask.findMany({ where: { status: "OPEN", dueAt: { lte: now }, ...ws }, include: { lead: leadSelect }, orderBy: { dueAt: "asc" } }),
+    db.callTask.findMany({ where: { OR: [{ status: "OPEN", dueAt: { gt: now } }, { status: "CALLING" }], ...ws }, include: { lead: leadSelect }, orderBy: { dueAt: "asc" } }),
     db.callTask.findMany({
-      where: { status: { in: ["DONE", "SKIPPED"] } },
+      where: { status: { in: ["DONE", "SKIPPED"] }, ...ws },
       include: { lead: { select: { id: true, companyName: true } } },
       orderBy: { completedAt: "desc" },
       take: 50,

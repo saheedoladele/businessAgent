@@ -2,10 +2,12 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { createBusiness } from "../actions";
 import { BusinessForm } from "../business-form";
+import { requireWorkspace } from "@/lib/session";
 
 export const metadata = { title: "Set up a business" };
 
-export default function NewBusinessPage() {
+export default async function NewBusinessPage() {
+  await requireWorkspace();
   return (
     <div>
       <Link href="/businesses" className="back">

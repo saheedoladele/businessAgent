@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { createCallTask } from "@/agent/calls";
 import { unsubscribeLead } from "@/agent/suppress";
 import { approveDraft, rejectDraft } from "@/agent/write-email";
+import { ownLead, ownMessage } from "@/lib/access";
 import { db, logActivity } from "@/lib/db";
 import { enqueue } from "@/lib/queue";
 
@@ -16,6 +17,7 @@ const fail = (leadId: string, error: string) =>
 
 /** Approve a draft (with any edits). `returnTo` lets the Approvals page reuse this. */
 export async function approveDraftAction(messageId: string, returnTo: string, form: FormData) {
+  await ownMessage(messageId);
   const subject = String(form.get("subject") ?? "").trim();
   const body = String(form.get("body") ?? "").trim();
   if (body.length < 10) redirect(`${returnTo}?error=${encodeURIComponent("The email body is empty.")}`);
@@ -25,6 +27,7 @@ export async function approveDraftAction(messageId: string, returnTo: string, fo
 }
 
 export async function discardDraftAction(messageId: string, returnTo: string) {
+  await ownMessage(messageId);
   const msg = await db.message.findUniqueOrThrow({ where: { id: messageId }, include: { lead: true } });
   await rejectDraft(messageId, "Draft discarded in dashboard");
   const dropped = msg.step === 0 ? " and removed the lead from outreach" : "";
@@ -32,17 +35,20 @@ export async function discardDraftAction(messageId: string, returnTo: string) {
 }
 
 export async function draftNowAction(leadId: string) {
+  await ownLead(leadId);
   await enqueue("draft", { leadId }, `draft-${leadId}`);
   back(leadId, "Writing the first email. It appears here in a moment.");
 }
 
 export async function researchAgainAction(leadId: string) {
+  await ownLead(leadId);
   await db.lead.update({ where: { id: leadId }, data: { status: "NEW", nextActionAt: null } });
   await enqueue("enrich", { leadId }, `enrich-${leadId}`);
   back(leadId, "Researching this lead again.");
 }
 
 export async function createCallAction(leadId: string) {
+  await ownLead(leadId);
   let task;
   try {
     task = await createCallTask(leadId, "MANUAL");
@@ -61,6 +67,8 @@ const MANUAL_STATUSES = {
 } as const;
 
 export async function setStatusAction(leadId: string, status: keyof typeof MANUAL_STATUSES) {
+  await ownLead(leadId);
+  if (!(status in MANUAL_STATUSES)) throw new Error("Unknown status");
   const lead = await db.lead.update({ where: { id: leadId }, data: { status, nextActionAt: null } });
   // Nothing automatic should go out to a lead you've closed or booked.
   await db.message.updateMany({
@@ -72,11 +80,13 @@ export async function setStatusAction(leadId: string, status: keyof typeof MANUA
 }
 
 export async function unsubscribeAction(leadId: string) {
+  await ownLead(leadId);
   await unsubscribeLead(leadId, "removed in dashboard");
   back(leadId, "Unsubscribed. The agent will never contact this address again.");
 }
 
 export async function saveNotesAction(leadId: string, form: FormData) {
+  await ownLead(leadId);
   await db.lead.update({ where: { id: leadId }, data: { notes: String(form.get("notes") ?? "").trim() || null } });
   back(leadId, "Notes saved");
 }

@@ -4,6 +4,8 @@ import { LocalTime } from "@/components/local-time";
 import { MeetingsAgenda, type AgendaMeeting } from "@/components/meetings-agenda";
 import { MeetingTimeForm } from "@/components/meeting-time-form";
 import { db } from "@/lib/db";
+import { scope } from "@/lib/access";
+import { requireWorkspace } from "@/lib/session";
 import { addMeetingAction, cancelMeetingAction } from "./actions";
 
 export const metadata = { title: "Meetings" };
@@ -13,11 +15,13 @@ const WHEN: Intl.DateTimeFormatOptions = { weekday: "short", day: "numeric", mon
 export default async function MeetingsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   const { view = "upcoming" } = await searchParams;
   const now = new Date();
+  const { workspace } = await requireWorkspace();
+  const ws = scope(workspace.id);
   const inProgress = new Date(now.getTime() - 60 * 60 * 1000); // keep a meeting visible for an hour after it starts
 
   const [upcoming, past, cancelled, unscheduled] = await Promise.all([
     db.meeting.findMany({
-      where: { cancelledAt: null, startsAt: { gte: inProgress } },
+      where: { cancelledAt: null, startsAt: { gte: inProgress }, ...ws.viaLead },
       orderBy: { startsAt: "asc" },
       include: {
         lead: {
@@ -29,19 +33,19 @@ export default async function MeetingsPage({ searchParams }: { searchParams: Pro
       },
     }),
     db.meeting.findMany({
-      where: { cancelledAt: null, startsAt: { lt: inProgress } },
+      where: { cancelledAt: null, startsAt: { lt: inProgress }, ...ws.viaLead },
       orderBy: { startsAt: "desc" },
       take: 50,
       include: { lead: { select: { id: true, companyName: true, contactName: true } } },
     }),
     db.meeting.findMany({
-      where: { cancelledAt: { not: null } },
+      where: { cancelledAt: { not: null }, ...ws.viaLead },
       orderBy: { cancelledAt: "desc" },
       take: 50,
       include: { lead: { select: { id: true, companyName: true, status: true } } },
     }),
     db.lead.findMany({
-      where: { status: "MEETING_SCHEDULED", meetings: { none: { cancelledAt: null } } },
+      where: { status: "MEETING_SCHEDULED", meetings: { none: { cancelledAt: null } }, ...ws.business },
       select: { id: true, companyName: true, contactName: true, phone: true },
       orderBy: { updatedAt: "desc" },
     }),

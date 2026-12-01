@@ -1,26 +1,28 @@
+import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
- * Password-protect the dashboard with HTTP Basic Auth when
- * DASHBOARD_PASSWORD is set. Webhooks and unsubscribe links stay public
- * (they're called by Cal.com/Calendly and by email recipients).
+ * Send signed-out visitors to /sign-in. This only checks that a session
+ * cookie exists (fast, runs on every request); pages and actions verify the
+ * session properly with requireWorkspace().
  */
-const PUBLIC = [/^\/api\/webhooks\//, /^\/api\/unsubscribe/];
+const PUBLIC = [
+  /^\/sign-(in|up)/,
+  /^\/forgot-password/,
+  /^\/reset-password/,
+  /^\/api\/auth\//, // Better Auth (sign-in, Google callback, verify email)
+  /^\/api\/webhooks\//, // Cal.com / Calendly
+  /^\/api\/unsubscribe/, // links in emails
+];
 
 export function middleware(req: NextRequest) {
-  const password = process.env.DASHBOARD_PASSWORD;
-  if (!password || PUBLIC.some((re) => re.test(req.nextUrl.pathname))) return NextResponse.next();
+  const { pathname, search } = req.nextUrl;
+  if (PUBLIC.some((re) => re.test(pathname)) || getSessionCookie(req)) return NextResponse.next();
 
-  const header = req.headers.get("authorization") ?? "";
-  const [scheme, encoded] = header.split(" ");
-  if (scheme === "Basic" && encoded) {
-    const [, pass] = atob(encoded).split(":");
-    if (pass === password) return NextResponse.next();
-  }
-  return new NextResponse("Authentication required", {
-    status: 401,
-    headers: { "WWW-Authenticate": 'Basic realm="LeadHunter"' },
-  });
+  const url = req.nextUrl.clone();
+  url.pathname = "/sign-in";
+  url.search = pathname === "/" ? "" : `?next=${encodeURIComponent(pathname + search)}`;
+  return NextResponse.redirect(url);
 }
 
-export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"] };
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg).*)"] };

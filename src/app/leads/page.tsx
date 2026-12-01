@@ -4,6 +4,8 @@ import { LeadSearch } from "@/components/lead-search";
 import { LiveRefresh } from "@/components/live-refresh";
 import { Badge, Time } from "@/components/ui";
 import { db } from "@/lib/db";
+import { scope } from "@/lib/access";
+import { requireWorkspace } from "@/lib/session";
 import { FILTER_TABS, leadWhere, STATUS_GROUPS, tabFor } from "@/lib/lead-filters";
 
 export const metadata = { title: "Leads" };
@@ -16,8 +18,10 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const tab = tabFor(sp.status);
   const page = Math.max(1, Number(sp.page) || 1);
-  const where = leadWhere({ status: tab, business: sp.business, q: sp.q });
-  const baseWhere = leadWhere({ business: sp.business, q: sp.q }); // for tab counts
+  const { workspace } = await requireWorkspace();
+  const inWorkspace = scope(workspace.id).business;
+  const where = { AND: [leadWhere({ status: tab, business: sp.business, q: sp.q }), inWorkspace] };
+  const baseWhere = { AND: [leadWhere({ business: sp.business, q: sp.q }), inWorkspace] }; // for tab counts
 
   const [leads, total, byStatus, businesses] = await Promise.all([
     db.lead.findMany({
@@ -32,7 +36,7 @@ export default async function LeadsPage({ searchParams }: { searchParams: Promis
     }),
     db.lead.count({ where }),
     db.lead.groupBy({ by: ["status"], where: baseWhere, _count: true }),
-    db.business.findMany({ select: { id: true, name: true }, orderBy: { createdAt: "asc" } }),
+    db.business.findMany({ where: { workspaceId: workspace.id }, select: { id: true, name: true }, orderBy: { createdAt: "asc" } }),
   ]);
 
   const countFor = (key: string) =>

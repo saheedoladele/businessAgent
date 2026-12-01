@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { completeCallTask } from "@/agent/calls";
 import { CALL_OUTCOMES, type CallOutcome } from "@/lib/call-rules";
+import { ownCallTask } from "@/lib/access";
 import { db, logActivity } from "@/lib/db";
 
 /** What the toast says after each outcome, in the same words as the buttons. */
@@ -17,6 +18,7 @@ const SAVED: Record<CallOutcome, string> = {
 
 /** The clicked outcome button's value arrives in the form data as "outcome". */
 export async function recordOutcomeAction(taskId: string, form: FormData) {
+  await ownCallTask(taskId);
   const outcome = String(form.get("outcome") ?? "") as CallOutcome;
   if (!CALL_OUTCOMES.includes(outcome)) redirect(`/calls?id=${taskId}&error=${encodeURIComponent("Pick what happened on the call.")}`);
   const notes = String(form.get("notes") ?? "").trim() || undefined;
@@ -25,6 +27,7 @@ export async function recordOutcomeAction(taskId: string, form: FormData) {
 }
 
 export async function skipCallAction(taskId: string) {
+  await ownCallTask(taskId);
   const task = await db.callTask.update({
     where: { id: taskId },
     data: { status: "SKIPPED", completedAt: new Date() },

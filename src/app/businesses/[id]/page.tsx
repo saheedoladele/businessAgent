@@ -6,18 +6,21 @@ import { PipelineTrail } from "@/components/pipeline-trail";
 import { SubmitButton } from "@/components/submit-button";
 import { Badge, Time } from "@/components/ui";
 import { db } from "@/lib/db";
+import { requireWorkspace } from "@/lib/session";
 import { runDiscovery, toggleActive, updateBusiness } from "../actions";
 import { BusinessForm } from "../business-form";
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const b = await db.business.findUnique({ where: { id }, select: { name: true } });
+  const { workspace } = await requireWorkspace();
+  const b = await db.business.findFirst({ where: { id, workspaceId: workspace.id }, select: { name: true } });
   return { title: b?.name ?? "Business" };
 }
 
 export default async function BusinessPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const business = await db.business.findUnique({ where: { id } });
+  const { workspace } = await requireWorkspace();
+  const business = await db.business.findFirst({ where: { id, workspaceId: workspace.id } });
   if (!business) notFound();
 
   const [byStatus, runs] = await Promise.all([

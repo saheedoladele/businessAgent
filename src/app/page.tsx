@@ -5,6 +5,8 @@ import { LiveRefresh } from "@/components/live-refresh";
 import { PipelineTrail } from "@/components/pipeline-trail";
 import { Time } from "@/components/ui";
 import { db } from "@/lib/db";
+import { scope } from "@/lib/access";
+import { requireWorkspace } from "@/lib/session";
 
 function greeting(timeZone = process.env.SEND_TIMEZONE || "UTC") {
   const hour = Number(new Intl.DateTimeFormat("en-GB", { hour: "numeric", hourCycle: "h23", timeZone }).format(new Date()));
@@ -12,7 +14,9 @@ function greeting(timeZone = process.env.SEND_TIMEZONE || "UTC") {
 }
 
 export default async function OverviewPage() {
-  const business = await db.business.findFirst({ orderBy: { createdAt: "asc" } });
+  const { user, workspace } = await requireWorkspace();
+  const ws = scope(workspace.id);
+  const business = await db.business.findFirst({ where: { workspaceId: workspace.id }, orderBy: { createdAt: "asc" } });
   if (!business) return <Welcome />;
 
   const startOfDay = new Date();
@@ -20,31 +24,31 @@ export default async function OverviewPage() {
   const now = new Date();
 
   const [byStatus, drafts, draftCount, calls, meetings, sentToday, activity] = await Promise.all([
-    db.lead.groupBy({ by: ["status"], _count: true }),
+    db.lead.groupBy({ by: ["status"], where: ws.business, _count: true }),
     db.message.findMany({
-      where: { status: "DRAFT", direction: "OUTBOUND" },
+      where: { status: "DRAFT", direction: "OUTBOUND", ...ws.viaLead },
       include: { lead: { select: { companyName: true } } },
       orderBy: { createdAt: "asc" },
       take: 4,
     }),
-    db.message.count({ where: { status: "DRAFT", direction: "OUTBOUND" } }),
+    db.message.count({ where: { status: "DRAFT", direction: "OUTBOUND", ...ws.viaLead } }),
     db.callTask.findMany({
-      where: { status: "OPEN", dueAt: { lte: now } },
+      where: { status: "OPEN", dueAt: { lte: now }, ...ws.viaLead },
       include: { lead: { select: { companyName: true } } },
       orderBy: { dueAt: "asc" },
       take: 4,
     }),
     db.meeting.findMany({
-      where: { cancelledAt: null, startsAt: { gte: now } },
+      where: { cancelledAt: null, startsAt: { gte: now }, ...ws.viaLead },
       include: { lead: { select: { companyName: true, contactName: true } } },
       orderBy: { startsAt: "asc" },
       take: 5,
     }),
-    db.message.count({ where: { direction: "OUTBOUND", status: "SENT", channel: "EMAIL", sentAt: { gte: startOfDay } } }),
-    db.activity.findMany({ orderBy: { createdAt: "desc" }, take: 12 }),
+    db.message.count({ where: { direction: "OUTBOUND", status: "SENT", channel: "EMAIL", sentAt: { gte: startOfDay }, ...ws.viaLead } }),
+    db.activity.findMany({ where: ws.business, orderBy: { createdAt: "desc" }, take: 12 }),
   ]);
   const counts = Object.fromEntries(byStatus.map((c) => [c.status, c._count]));
-  const firstName = business.senderName.split(" ")[0];
+  const firstName = user.name.split(" ")[0];
 
   const summary = [
     sentToday ? `The agent has sent ${sentToday} email${sentToday === 1 ? "" : "s"} today.` : "No emails sent yet today.",

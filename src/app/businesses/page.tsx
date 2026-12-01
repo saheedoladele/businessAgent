@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { db } from "@/lib/db";
+import { requireWorkspace } from "@/lib/session";
 
 export const metadata = { title: "Businesses" };
 
 export default async function BusinessesPage() {
+  const { workspace } = await requireWorkspace();
   const businesses = await db.business.findMany({
+    where: { workspaceId: workspace.id },
     orderBy: { createdAt: "asc" },
     include: { _count: { select: { leads: true } } },
   });

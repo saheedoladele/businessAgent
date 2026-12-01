@@ -9,6 +9,8 @@ import { LiveRefresh } from "@/components/live-refresh";
 import { SubmitButton } from "@/components/submit-button";
 import { Badge, statusLabel, Time } from "@/components/ui";
 import { db } from "@/lib/db";
+import { scope } from "@/lib/access";
+import { requireWorkspace } from "@/lib/session";
 import { toE164, whatsappLink } from "@/lib/phone";
 import {
   approveDraftAction, createCallAction, discardDraftAction, draftNowAction, researchAgainAction, saveNotesAction,
@@ -17,7 +19,8 @@ import {
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const lead = await db.lead.findUnique({ where: { id }, select: { companyName: true } });
+  const { workspace } = await requireWorkspace();
+  const lead = await db.lead.findFirst({ where: { id, ...scope(workspace.id).business }, select: { companyName: true } });
   return { title: lead?.companyName ?? "Lead" };
 }
 
@@ -34,8 +37,9 @@ const REPLY_LABELS: Record<string, string> = {
 
 export default async function LeadPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const lead = await db.lead.findUnique({
-    where: { id },
+  const { workspace } = await requireWorkspace();
+  const lead = await db.lead.findFirst({
+    where: { id, ...scope(workspace.id).business },
     include: {
       business: { select: { id: true, name: true, senderName: true } },
       messages: { orderBy: { createdAt: "asc" } },

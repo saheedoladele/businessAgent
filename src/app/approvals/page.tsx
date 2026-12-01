@@ -4,6 +4,8 @@ import { DraftEditor } from "@/components/draft-editor";
 import { FitMeter } from "@/components/fit-meter";
 import { Time } from "@/components/ui";
 import { db } from "@/lib/db";
+import { scope } from "@/lib/access";
+import { requireWorkspace } from "@/lib/session";
 import { approveDraftAction, discardDraftAction } from "../leads/actions";
 
 export const metadata = { title: "Approvals" };
@@ -26,8 +28,9 @@ function draftKind(step: number | null) {
 export default async function ApprovalsPage({ searchParams }: { searchParams: Promise<Search> }) {
   const { id, type = "" } = await searchParams;
 
+  const { workspace } = await requireWorkspace();
   const all = await db.message.findMany({
-    where: { status: "DRAFT", direction: "OUTBOUND" },
+    where: { status: "DRAFT", direction: "OUTBOUND", ...scope(workspace.id).viaLead },
     include: {
       lead: {
         select: {
