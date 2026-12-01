@@ -9,9 +9,9 @@ export function workspaceSlug(name: string): string {
 }
 
 /**
- * Create a workspace for a new user, owned by them, with a first business
- * in draft (paused until its profile is complete). The very first account on
- * a fresh install also takes over any businesses created before accounts existed.
+ * Create a workspace for a new user, owned by them, with the business they
+ * named in draft (paused until its profile is complete). The very first
+ * account on an install also takes over businesses created before accounts existed.
  */
 export async function createWorkspaceFor(
   user: { id: string; name: string; email: string },
@@ -25,16 +25,14 @@ export async function createWorkspaceFor(
     data: { id: randomUUID(), organizationId: workspace.id, userId: user.id, role: "owner", createdAt: new Date() },
   });
 
+  // The very first account also takes over businesses made before accounts existed.
+  // (Never for later accounts: they must only ever see their own data.)
   const isFirstAccount = (await db.user.count()) === 1;
-  if (isFirstAccount) {
-    const claimed = await db.business.updateMany({ where: { workspaceId: null }, data: { workspaceId: workspace.id } });
-    if (claimed.count > 0) {
-      // Their existing businesses are already set up; don't create an empty one.
-      await db.session.updateMany({ where: { userId: user.id }, data: { activeOrganizationId: workspace.id } });
-      return { workspace, business: null };
-    }
-  }
+  const claimed = isFirstAccount
+    ? await db.business.updateMany({ where: { workspaceId: null }, data: { workspaceId: workspace.id } })
+    : { count: 0 };
 
+  // Always create the business they named, even when older ones were taken over.
   const domain = normalizeDomain(website);
   const business = await db.business.create({
     data: {
@@ -51,5 +49,8 @@ export async function createWorkspaceFor(
   });
   await db.session.updateMany({ where: { userId: user.id }, data: { activeOrganizationId: workspace.id } });
   await logActivity(business.id, "business.created", `${user.name} created ${businessName}`);
+  if (claimed.count) {
+    await logActivity(business.id, "business.claimed", `${claimed.count} existing business${claimed.count === 1 ? "" : "es"} moved into this workspace`);
+  }
   return { workspace, business };
 }

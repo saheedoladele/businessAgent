@@ -24,7 +24,8 @@
     "booking:test": "tsx --env-file=.env scripts/simulate-booking.ts",
     "calls": "tsx --env-file=.env scripts/calls.ts",
     "call:done": "tsx --env-file=.env scripts/call-done.ts",
-    "call:create": "tsx --env-file=.env scripts/call-create.ts"
+    "call:create": "tsx --env-file=.env scripts/call-create.ts",
+    "auth:check": "tsx --env-file=.env scripts/auth-check.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.10.0",
